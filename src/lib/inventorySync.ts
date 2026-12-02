@@ -159,12 +159,12 @@ function getRedis(): Redis | null {
   return new Redis({ url, token });
 }
 
-async function cacheInventoryData(records: WheelInventoryRecord[]): Promise<number> {
+export async function cacheInventoryData(records: WheelInventoryRecord[]): Promise<number> {
   const redis = getRedis();
   if (!redis) return 0;
   
   // Build pipeline for bulk set
-  const pipeline = redis.pipeline();
+  let pipeline = redis.pipeline();
   let count = 0;
   
   for (const record of records) {
@@ -183,11 +183,14 @@ async function cacheInventoryData(records: WheelInventoryRecord[]): Promise<numb
     // Execute in batches of 1000 to avoid memory issues
     if (count % 1000 === 0) {
       await pipeline.exec();
+      // An Upstash pipeline keeps its queued commands after exec(). Start a
+      // fresh batch so earlier inventory records are not written again.
+      pipeline = redis.pipeline();
     }
   }
   
   // Execute remaining
-  await pipeline.exec();
+  if (pipeline.length() > 0) await pipeline.exec();
   
   return count;
 }

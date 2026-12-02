@@ -1,10 +1,7 @@
 name: Sync WheelPros Inventory
 
 on:
-  schedule:
-    # Every 2 hours
-    - cron: '0 */2 * * *'
-  workflow_dispatch: # Manual trigger
+  workflow_dispatch: # Keep manual recovery; Vercel owns the two-hour schedule.
 
 env:
   # Pre-empt the GitHub Actions Node 20 deprecation warnings
