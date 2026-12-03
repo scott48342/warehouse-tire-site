@@ -56,8 +56,8 @@ const SFTP_CONFIG = {
 
 const FEED_PATH = "/CommonFeed/USD/WHEEL/wheelInvPriceData.json";
 
-// Cache TTL: 3 hours (feed updates every 2 hours, give buffer)
-const CACHE_TTL_SECONDS = 3 * 60 * 60;
+// Keep inventory through the nightly refresh, with time to recover from a missed run.
+const CACHE_TTL_SECONDS = 49 * 60 * 60;
 
 // Redis key prefix for inventory data
 const CACHE_KEY_PREFIX = "wt:inv:";
