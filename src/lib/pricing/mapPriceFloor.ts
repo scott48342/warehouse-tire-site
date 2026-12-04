@@ -322,27 +322,36 @@ export async function getMapPricesBatch(
  * This wrapper calls getMapPricesBatch and enforces MAP floor on each tire.
  * Critical for compliance with Falken/Dunlop/Sumitomo MAP policies.
  */
-export async function applyMapFloorBatch<T extends { partNumber?: string; price?: number | null; cost?: number | null; size?: string; model?: string | null; brand?: string | null }>(results: T[]): Promise<T[]> {
+export async function applyMapFloorBatch<T extends { partNumber?: string; mfgPartNumber?: string | null; price?: number | null; cost?: number | null; size?: string; model?: string | null; brand?: string | null }>(results: T[]): Promise<T[]> {
   if (results.length === 0) return results;
   
-  // Build lookup data for MAP prices
-  const tiresForMapLookup = results
-    .filter(r => r.partNumber)
-    .map(r => ({
-      partNumber: r.partNumber!,
-      size: r.size || undefined,
-      model: r.model || undefined,
-      brand: r.brand || undefined,
-    }));
-  
+  // K&M and other feeds can expose supplier item IDs in partNumber.
+  // The Goodyear portfolio workbook uses the exact manufacturer SKU.
+  const lookupPartNumbers = results.map(tire => {
+    const brand = tire.brand?.trim().toLowerCase();
+    const isGoodyearPortfolio = brand === 'goodyear' || brand === 'cooper';
+    const manufacturerSku = isGoodyearPortfolio ? tire.mfgPartNumber?.trim() : undefined;
+    return manufacturerSku || tire.partNumber?.trim();
+  });
+  const tiresForMapLookup = results.flatMap((tire, index) => {
+    const partNumber = lookupPartNumbers[index];
+    return partNumber ? [{
+      partNumber,
+      size: tire.size || undefined,
+      model: tire.model || undefined,
+      brand: tire.brand || undefined,
+    }] : [];
+  });
+
   if (tiresForMapLookup.length === 0) return results;
   
   try {
     const mapPrices = await getMapPricesBatch(tiresForMapLookup);
     
     let adjustedCount = 0;
-    const adjusted = results.map(tire => {
-      if (!tire.partNumber) return tire;
+    const adjusted = results.map((tire, index) => {
+      const partNumber = lookupPartNumbers[index];
+      if (!partNumber) return tire;
       
       // Calculate the displayed price: always use at least cost + $50 margin
       const costPlusMargin = tire.cost ? tire.cost + 50 : null;
@@ -351,7 +360,7 @@ export async function applyMapFloorBatch<T extends { partNumber?: string; price?
         : tire.price;
       
       // Check for MAP enforcement
-      const mapData = mapPrices.get(tire.partNumber);
+      const mapData = mapPrices.get(partNumber);
       let mapEnforced = false;
       let mapPrice: number | null = mapData?.mapPrice ?? null;
       
