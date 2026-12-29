@@ -28,7 +28,7 @@ function validate(input: unknown) {
   const qty = kind === "installed" ? Number(r.qty) : null;
   const amount = kind === "not_carried" ? null : money(r.amount);
   const protectionAmount = money(r.protectionAmount);
-  if (!["belle", "discount"].includes(clean(retailer)) || !["installed", "tire", "not_carried"].includes(clean(kind))) return null;
+  if (!["belle", "walmart", "discount"].includes(clean(retailer)) || !["installed", "tire", "not_carried"].includes(clean(kind))) return null;
   if (![r.brand, r.part, r.model, r.size, r.location].every(v => clean(v).length > 0 && clean(v).length <= 120)) return null;
   if (!Number.isFinite(date.getTime()) || date.getTime() > Date.now() + 86400000) return null;
   if (kind === "installed" && (!Number.isInteger(qty) || qty! < 1 || qty! > 40)) return null;
